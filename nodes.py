@@ -8,6 +8,10 @@ This module provides two custom nodes for iterating through prompts and template
 
 # Global counter shared between all iterator nodes
 _iteration_counter = 0
+# Track last content to detect changes
+_last_prompt_content = ""
+_last_keyword_content = ""
+_last_template_content = ""
 
 
 def get_counter():
@@ -30,6 +34,26 @@ def reset_counter():
     return _iteration_counter
 
 
+def check_and_reset_if_content_changed(content, content_type="prompt"):
+    """Check if content changed and reset counter if needed."""
+    global _iteration_counter, _last_prompt_content, _last_keyword_content, _last_template_content
+    
+    if content_type == "prompt":
+        if content != _last_prompt_content:
+            _last_prompt_content = content
+            _iteration_counter = 0
+    elif content_type == "keyword":
+        if content != _last_keyword_content:
+            _last_keyword_content = content
+            _iteration_counter = 0
+    elif content_type == "template":
+        if content != _last_template_content:
+            _last_template_content = content
+            _iteration_counter = 0
+    
+    return _iteration_counter
+
+
 class PromptIteratorNode:
     """
     A node that iterates through multi-line prompts, outputting one line per execution.
@@ -47,32 +71,36 @@ class PromptIteratorNode:
             },
         }
     
-    RETURN_TYPES = ("STRING",)
-    RETURN_NAMES = ("prompt",)
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("prompt", "index")
     FUNCTION = "iterate"
     CATEGORY = "utils"
     OUTPUT_NODE = False
     
     @classmethod
     def IS_CHANGED(cls, prompts):
-        """Force execution on every run by returning the current counter."""
-        return get_counter()
+        """Force execution on every run by returning the current counter and content."""
+        return (get_counter(), prompts)
     
     def iterate(self, prompts):
         """
         Iterate through prompts and return the current one based on global counter.
+        Counter resets automatically when prompt content changes.
         
         Args:
             prompts: Multi-line string containing prompts (one per line)
             
         Returns:
-            tuple: (current_prompt, ui_dict) where ui_dict contains the current index
+            tuple: (current_prompt, index_info)
         """
+        # Reset counter if prompt content changed
+        check_and_reset_if_content_changed(prompts, "prompt")
+        
         # Split prompts by newlines and filter out empty lines
         prompt_lines = [line.strip() for line in prompts.split('\n') if line.strip()]
         
         if not prompt_lines:
-            return ("",)
+            return ("", "0/0")
         
         # Get current counter value
         counter = get_counter()
@@ -84,13 +112,9 @@ class PromptIteratorNode:
         # Increment counter for next execution
         increment_counter()
         
-        # Return the prompt and UI info
-        return {
-            "ui": {
-                "text": [f"Index: {current_index} / {len(prompt_lines) - 1}"]
-            },
-            "result": (current_prompt,)
-        }
+        # Return the prompt and index info
+        index_info = f"{current_index+1}/{len(prompt_lines)}"
+        return (current_prompt, index_info)
 
 
 class PromptTemplateIteratorNode:
@@ -114,33 +138,38 @@ class PromptTemplateIteratorNode:
             },
         }
     
-    RETURN_TYPES = ("STRING",)
-    RETURN_NAMES = ("output",)
+    RETURN_TYPES = ("STRING", "STRING")
+    RETURN_NAMES = ("prompt", "index")
     FUNCTION = "iterate"
     CATEGORY = "utils"
     OUTPUT_NODE = False
     
     @classmethod
     def IS_CHANGED(cls, keywords, template):
-        """Force execution on every run by returning the current counter."""
-        return get_counter()
+        """Force execution on every run by returning the current counter and content."""
+        return (get_counter(), keywords, template)
     
     def iterate(self, keywords, template):
         """
         Iterate through keywords and fill the template with the current keyword.
+        Counter resets automatically when keyword or template content changes.
         
         Args:
             keywords: Multi-line string containing keywords (one per line)
             template: Template string with {keyword} placeholder
             
         Returns:
-            tuple: (filled_template, ui_dict) where ui_dict contains the current index
+            tuple: (filled_template, index_info)
         """
+        # Reset counter if keyword or template content changed
+        check_and_reset_if_content_changed(keywords, "keyword")
+        check_and_reset_if_content_changed(template, "template")
+        
         # Split keywords by newlines and filter out empty lines
         keyword_lines = [line.strip() for line in keywords.split('\n') if line.strip()]
         
         if not keyword_lines:
-            return ("",)
+            return ("", "0/0")
         
         # Get current counter value
         counter = get_counter()
@@ -155,13 +184,9 @@ class PromptTemplateIteratorNode:
         # Increment counter for next execution
         increment_counter()
         
-        # Return the filled template and UI info
-        return {
-            "ui": {
-                "text": [f"Index: {current_index} / {len(keyword_lines) - 1}"]
-            },
-            "result": (output,)
-        }
+        # Return the filled template and index info
+        index_info = f"{current_index+1}/{len(keyword_lines)}"
+        return (output, index_info)
 
 
 # Node class mappings for ComfyUI

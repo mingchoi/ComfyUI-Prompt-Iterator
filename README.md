@@ -2,13 +2,17 @@
 
 A ComfyUI custom node package that provides two nodes for iterating through prompts and templates. Perfect for batch processing, testing multiple prompts, or creating variations.
 
+## Screenshots
+![Prompt Iterator](https://raw.githubusercontent.com/mingchoi/ComfyUI-Prompt-Iterator/main/docs/preview.png)
+
 ## Features
 
 - **Prompt Iterator**: Cycle through multiple prompts line by line
 - **Prompt Template Iterator**: Fill templates with keywords from a list
 - **Global Counter**: Shared counter across all iterator nodes in a session
-- **Index Display**: Shows current iteration index in the node UI
+- **Index Display**: Shows current iteration index in output
 - **Auto-wraparound**: Automatically cycles back to the beginning when reaching the end
+- **Reset Counter on change**: Reset the counter when the input changes
 
 ## Installation
 
@@ -19,10 +23,10 @@ A ComfyUI custom node package that provides two nodes for iterating through prom
 
 2. Clone or copy this repository:
    ```bash
-   git clone https://github.com/yourusername/ComfyUI-prompt-iterator.git
+   git clone https://github.com/mingchoi/ComfyUI-Prompt-Iterator.git
    ```
    
-   Or manually copy the `ComfyUI-prompt-iterator` folder into `custom_nodes/`
+   Or manually copy the `ComfyUI-Prompt-Iterator` folder into `custom_nodes/`
 
 3. Restart ComfyUI
 
@@ -39,6 +43,7 @@ Iterates through a multi-line list of prompts, outputting one prompt per executi
 
 **Outputs:**
 - `prompt` (STRING): The current prompt
+- `index` (INT): The current iteration index
 
 **Example:**
 ```
@@ -63,6 +68,7 @@ Iterates through a list of keywords and fills a template string with each keywor
 
 **Outputs:**
 - `output` (STRING): The filled template
+- `index` (INT): The current iteration index
 
 **Example:**
 ```
@@ -103,62 +109,6 @@ This means if you use both nodes in the same workflow, they will advance togethe
 Execution 1: Prompt Iterator outputs prompt[0], Template Iterator outputs template with keyword[0]
 Execution 2: Prompt Iterator outputs prompt[1], Template Iterator outputs template with keyword[1]
 ```
-
-### Tips
-
-- **Different list lengths**: If your prompt list has 3 items and keyword list has 5 items, they will cycle independently based on the shared counter
-- **Manual reset**: Restart ComfyUI to reset the counter to 0
-- **Empty lines**: Empty lines in your input are automatically filtered out
-- **Whitespace**: Leading/trailing whitespace is automatically trimmed
-
-## Example Workflows
-
-### Batch Image Generation
-
-```
-Prompt Iterator → CLIP Text Encode → KSampler → Save Image
-(prompts: different scene descriptions)
-```
-
-Run the workflow N times to generate N different images with different prompts.
-
-### Style Variations
-
-```
-Prompt Template Iterator → CLIP Text Encode → KSampler → Save Image
-(keywords: different styles like "watercolor", "oil painting", "sketch")
-(template: "A portrait in {keyword} style")
-```
-
-Generate the same subject in different artistic styles.
-
-### Combined Usage
-
-```
-Prompt Iterator (subjects) ──┐
-                              ├─→ Combine → CLIP Text Encode → ...
-Template Iterator (styles) ──┘
-```
-
-Create combinations of different subjects and styles.
-
-## Development
-
-### File Structure
-
-```
-ComfyUI-prompt-iterator/
-├── __init__.py          # Package initialization and node registration
-├── nodes.py             # Node implementations
-└── README.md            # This file
-```
-
-### Global Counter Functions
-
-The `nodes.py` module provides these utility functions:
-- `get_counter()`: Get current counter value
-- `increment_counter()`: Increment and return new value
-- `reset_counter()`: Reset counter to 0 (for advanced usage)
 
 ## License
 
